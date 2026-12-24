@@ -3,8 +3,9 @@
  *
  *   man   the top of the page: the command, the header line, NAME, SYNOPSIS,
  *         DESCRIPTION and the pager's status line
- *   run   a real Helix 4.0.0 run on a made-up username (10 Nov 2026), lines
+ *   run   a real Helix 7.0.0 run on a made-up username (22 Dec 2026), lines
  *         copied from its output, nothing invented
+ *   fig   every answer of the real-account benchmark, one mark per site and tool
  *   end   the page footer and the pager's (END)
  *
  * Dark is a terminal, light is printed paper. Everything is JetBrains Mono,
@@ -25,12 +26,12 @@ let W, PAD, narrow;
 const palette = {
   dark: {
     bg: '#0B0E13', edge: 'rgba(255,255,255,0.10)', text: '#D7DDE4', bold: '#FFFFFF', dim: '#7D8590',
-    green: themes.dark.accent.emerald, cyan: themes.dark.accent.sky, amber: themes.dark.accent.amber,
+    green: themes.dark.accent.emerald, cyan: themes.dark.accent.sky, amber: themes.dark.accent.amber, red: themes.dark.accent.rose,
     bar: '#D7DDE4', barText: '#0B0E13',
   },
   light: {
     bg: '#FBF8F1', edge: 'rgba(60,45,20,0.16)', text: '#2B2A28', bold: '#111111', dim: '#7A7468',
-    green: themes.light.accent.emerald, cyan: themes.light.accent.sky, amber: '#B45309',
+    green: themes.light.accent.emerald, cyan: themes.light.accent.sky, amber: '#B45309', red: themes.light.accent.rose,
     bar: '#2B2A28', barText: '#FBF8F1',
   },
 };
@@ -109,51 +110,19 @@ function spread(p, left, mid, right, y, size, colour = 'text') {
     + line(p, [[right, colour]], n(W - PAD - w(right)), y, size).svg;
 }
 
-// ── man: the top of the page ─────────────────────────────────────────────
-function man(p) {
+// ── the top of a manual page ─────────────────────────────────────────────
+const b = (s) => [s, 'bold', { b: 1 }], t = (s) => [s, 'text'], arg = (s) => [s, 'text', { u: 1 }];
+
+/** The command being typed, the header line, the text and the pager's status line. */
+function page(p, { cmd, name, book, rows, label }) {
   const S = narrow ? 14 : 14.5, LH = narrow ? 22 : 23, T = 4.2;
   const IND = PAD + textWidth('M', font(S)) * (narrow ? 4 : 7);
-  const b = (s) => [s, 'bold', { b: 1 }], t = (s) => [s, 'text'];
-  const cmd = line(p, [['$ ', 'dim'], ['man thalha', 'bold']], PAD, PAD + 14, S);
-
-  const page = [
-    null,
-    [['NAME', 'bold', { b: 1 }]],
-    [['Thalha Ahmed, ', 'text'], ['thalha-a9', 'text', { b: 1 }], [' on GitHub', 'text']],
-    null,
-    [['SYNOPSIS', 'bold', { b: 1 }]],
-    ...(narrow ? [
-      [b('thalha'), t(' ['), b('--osint'), t('] ['), b('--network'), t(']')],
-      [t('       ['), b('--pentest'), t('] ['), b('--automate'), t(']')],
-      [t('       '), ['problem', 'text', { u: 1 }]],
-    ] : [
-      [b('thalha'), t(' ['), b('--osint'), t('] ['), b('--network'), t('] ['), b('--pentest'), t('] ['), b('--automate'), t('] '), ['problem', 'text', { u: 1 }]],
-    ]),
-    null,
-    [['DESCRIPTION', 'bold', { b: 1 }]],
-    ...(narrow ? [
-      [t('Writes command line tools that check')],
-      [t('their own answers before showing them')],
-      [t('to you. Mostly Python, mostly async,')],
-      [t('all open source.')],
-      null,
-      [t('Author of '), b('helix'), t('(1), which asks about')],
-      [t('12,000 sites about a username and')],
-      [t('re-checks every account it finds')],
-      [t('before it reports it.')],
-    ] : [
-      [t('Writes command line tools that check their own answers before')],
-      [t('showing them to you. Mostly Python, mostly async, all open source.')],
-      null,
-      [t('Author of '), b('helix'), t('(1), which asks about 12,000 sites about a username')],
-      [t('and re-checks every account it finds before it reports it.')],
-    ]),
-  ];
+  const typed = line(p, [['$ ', 'dim'], [cmd, 'bold']], PAD, PAD + 14, S);
 
   let y = PAD + 14 + 40;
-  let body = `<g clip-path="url(#typing)">${cmd.svg}</g>`;
-  body += `<g opacity="1">${appear(1.4, T)}${spread(p, 'THALHA(1)', 'Field Manual', 'THALHA(1)', y, S)}`;
-  page.forEach((segs, i) => {
+  let body = `<g clip-path="url(#typing)">${typed.svg}</g>`;
+  body += `<g opacity="1">${appear(1.4, T)}${spread(p, name, book, name, y, S)}`;
+  [null, ...rows].forEach((segs) => {
     y += LH;
     if (!segs) return;
     const heading = segs.length === 1 && segs[0][2] && segs[0][0] === segs[0][0].toUpperCase();
@@ -162,59 +131,104 @@ function man(p) {
   body += '</g>';
 
   const H = y + 74;
-  const status = narrow ? ' Manual page thalha(1) line 1' : ' Manual page thalha(1) line 1 (press h for help or q to quit)';
+  const status = ` Manual page ${name.toLowerCase()} line 1${narrow ? '' : ' (press h for help or q to quit)'}`;
   body += `<g opacity="1">${appear(1.6, T)}${line(p, [[status, 'text', { inv: 1 }]], PAD, H - 26, 13).svg}</g>`;
 
   const clip = `
-    <clipPath id="typing"><rect x="0" y="0" width="${n(PAD + cmd.width + 4)}" height="${PAD + 30}">
-      <animate attributeName="width" values="${n(PAD + cmd.ch * 2)};${n(PAD + cmd.ch * 2)};${n(PAD + cmd.width + 4)};${n(PAD + cmd.width + 4)}" keyTimes="0;${(0.3 / T).toFixed(3)};${(1.1 / T).toFixed(3)};1" dur="${T}s" fill="freeze"/>
+    <clipPath id="typing"><rect x="0" y="0" width="${n(PAD + typed.width + 4)}" height="${PAD + 30}">
+      <animate attributeName="width" values="${n(PAD + typed.ch * 2)};${n(PAD + typed.ch * 2)};${n(PAD + typed.width + 4)};${n(PAD + typed.width + 4)}" keyTimes="0;${(0.3 / T).toFixed(3)};${(1.1 / T).toFixed(3)};1" dur="${T}s" fill="freeze"/>
     </rect></clipPath>`;
-  return frame(p, H, body, 'man thalha. NAME: Thalha Ahmed, thalha-a9 on GitHub. Writes command line tools that check their own answers before showing them to you.', clip);
+  return frame(p, H, body, label, clip);
 }
 
+const man = (p) => page(p, {
+  cmd: 'man thalha',
+  name: 'THALHA(1)',
+  book: 'Field Manual',
+  label: 'man thalha. NAME: Thalha Ahmed, thalha-a9 on GitHub. Security researcher. Builds OSINT tools and measures how often they are wrong. Contributes to open source to help keep everyone safe.',
+  rows: [
+    [b('NAME')],
+    [t('Thalha Ahmed, '), ['thalha-a9', 'text', { b: 1 }], t(' on GitHub')],
+    null,
+    [b('SYNOPSIS')],
+    ...(narrow ? [
+      [b('thalha'), t(' ['), b('--osint'), t('] ['), b('--network'), t(']')],
+      [t('       ['), b('--pentest'), t('] ['), b('--automate'), t(']')],
+      [t('       '), arg('problem')],
+    ] : [
+      [b('thalha'), t(' ['), b('--osint'), t('] ['), b('--network'), t('] ['), b('--pentest'), t('] ['), b('--automate'), t('] '), arg('problem')],
+    ]),
+    null,
+    [b('DESCRIPTION')],
+    ...(narrow ? [
+      [t('Security researcher. Builds OSINT tools')],
+      [t('and measures how often they are wrong.')],
+      [t('Contributes to open source to help')],
+      [t('keep everyone safe.')],
+      null,
+      [t('"Finding accounts is easy. Proving')],
+      [t('them is the job."')],
+      null,
+      [t('Author of '), b('helix'), t('(1), '), b('barely-redacted'), t('(1)')],
+      [t('and '), b('git-mistake'), t('(1).')],
+    ] : [
+      [t('Security researcher. Builds OSINT tools and measures how often they are wrong.')],
+      [t('The method, the raw output and the misses are all public.')],
+      [t('Contributes to open source to help keep everyone safe.')],
+      null,
+      [t('"Finding accounts is easy. Proving them is the job."')],
+      null,
+      [t('Author of '), b('helix'), t('(1), '), b('barely-redacted'), t('(1) and '), b('git-mistake'), t('(1).')],
+    ]),
+  ],
+});
+
 // ── run: a real Helix scan of a made-up name ─────────────────────────────
+// Copied from bench/results/2026-12-22_false_positives_7.0.0 in the Helix
+// repository (wkhxzlaije5d.err). Long lines are wrapped, nothing is reworded.
 function run(p) {
   const S = 12.5, LH = 20.5;
-  const d = (s) => [s, 'dim'], t = (s) => [s, 'text'];
+  const d = (s) => [s, 'dim'], amber = (s) => [s, 'amber'];
+  const zero = ['0', 'green', { b: 1 }];
   const rows = narrow ? [
-    [d('$ '), ['helix-osint -u ofdsld3h2nwe --all \\', 'bold']],
-    [['    --record-attempt', 'bold']],
+    [d('$ '), ['helix-osint -u wkhxzlaije5d --all \\', 'bold']],
+    [['    --json --no-browser', 'bold']],
     null,
-    [d('Target   : '), ['@ofdsld3h2nwe', 'cyan']],
-    [d('Platforms: '), ['11956', 'cyan']],
-    [['[control]', 'amber'], t(' Discarded 156 platform(s) that')],
-    [t("also 'find' a random nonexistent username")],
+    [d('Target   : '), ['@wkhxzlaije5d', 'cyan']],
+    [d('Platforms: '), ['23492', 'cyan']],
+    [t('Re-checking 10 hit(s), each against 3 made-up')],
+    [t('names')],
+    [amber('[control]'), t(' Discarded 11 platform(s) that also')],
+    [t("'find' a random nonexistent username")],
     'rule',
-    [t('Found '), ['0', 'green', { b: 1 }], t('/11956'), d('    Time 290.5s')],
+    [t('Found '), zero, t('/23492'), d('    Time 230.2s')],
     'rule',
+    [t('None found among the '), ['21455', 'green'], t(' sites that answered.')],
     null,
-    [['  RECORD ATTEMPT | Helix 4.0.0', 'bold', { b: 1 }]],
-    [d('  Started   '), t('2026-11-10T13:47:37+00:00')],
-    [d('  Finished  '), t('2026-11-10T13:52:27+00:00')],
-    [d('  Sites     '), t('11956 attempted')],
-    [d('            '), ['10663 answered', 'green']],
-    [d('            '), ['1293 no clear answer', 'amber']],
-    [d('  Found     '), ['0', 'green', { b: 1 }], t(' accounts')],
-    [d('FINGERPRINT')],
-    [t('  18fe1e9284bac2d32f2c3a474d56be77')],
-    [t('  7f6e6a0a0f7f6f9a201b7d5af3059a61')],
+    [t('Summary: '), zero, t(' account(s), HIGH 0, MEDIUM 0, LOW 0')],
+    [t('No clear answer: '), amber('2,037 sites'), d(' (1,039 refused,')],
+    [d('478 bot check, 376 timed out, 45 server error,')],
+    [d('32 rate limited, 67 other).')],
+    [t('A site with no clear answer is not a site')],
+    [t('without an account.')],
   ] : [
-    [['$ ', 'dim'], ['helix-osint -u ofdsld3h2nwe --all --record-attempt', 'bold']],
+    [d('$ '), ['helix-osint -u wkhxzlaije5d --all --json --no-browser', 'bold']],
     null,
-    [['Target   : ', 'dim'], ['@ofdsld3h2nwe', 'cyan']],
-    [['Platforms: ', 'dim'], ['11956', 'cyan']],
-    [['Scanning @ofdsld3h2nwe across 11956 platforms...', 'text']],
-    [['[control]', 'amber'], [" Discarded 156 platform(s) that also 'find' a random", 'text']],
-    [['          nonexistent username', 'text']],
+    [d('Target   : '), ['@wkhxzlaije5d', 'cyan']],
+    [d('Platforms: '), ['23492', 'cyan']],
+    [t('Scanning @wkhxzlaije5d across 23492 platforms...')],
+    [t('Re-checking 10 hit(s), each against 3 made-up names')],
+    [amber('[control]'), t(" Discarded 11 platform(s) that also 'find' a random nonexistent username")],
     'rule',
-    [['Found ', 'text'], ['0', 'green', { b: 1 }], ['/11956', 'text'], ['    Cross-links 0    Time 290.5s', 'dim']],
+    [t('Found '), zero, t('/23492'), d('    Cross-links 0    Time 230.2s')],
     'rule',
+    [t('None found among the '), ['21455', 'green'], t(' sites that answered.')],
     null,
-    [['  RECORD ATTEMPT | Helix 4.0.0 | @ofdsld3h2nwe', 'bold', { b: 1 }]],
-    [['  Started   ', 'dim'], ['2026-11-10T13:47:37+00:00', 'text'], ['   Finished ', 'dim'], ['2026-11-10T13:52:27+00:00', 'text']],
-    [['  Sites     ', 'dim'], ['11956 attempted | ', 'text'], ['10663 answered', 'green'], [' | ', 'text'], ['1293 no clear answer', 'amber']],
-    [['  Found     ', 'dim'], ['0', 'green', { b: 1 }], [' accounts, each verified live against 3 made-up usernames', 'text']],
-    [['FINGERPRINT  ', 'dim'], ['18fe1e9284bac2d32f2c3a474d56be777f7e6a0a0f7f6f9a201b7d5af3059a61', 'text']],
+    [t('Summary: '), zero, t(' account(s), HIGH 0, MEDIUM 0, LOW 0')],
+    [t('No clear answer: '), amber('2,037 sites'), d(' (1,039 refused, 478 bot check, 376 timed out, 45 server error,')],
+    [d('32 rate limited, 67 other).')],
+    [t('  A site with no clear answer is not a site without an account.')],
+    [d('Time: sweep 2 min 25 s, retry 53 s, second attempt 30 s, re-check 2 s; 3 min 50 s in all.')],
   ];
   let y = PAD - 4, body = '';
   for (const r of rows) {
@@ -222,15 +236,52 @@ function run(p) {
     if (r === 'rule') body += `<rect x="${PAD}" y="${y - 10}" width="${W - PAD * 2}" height="1" fill="${p.dim}" opacity=".5"/>`;
     else if (r) body += line(p, r, PAD, y, S).svg;
   }
-  return frame(p, y + PAD, body, 'A real Helix 4.0.0 run: a made-up username checked on 11,956 sites, 10,663 answered, 0 accounts found, 290.5 seconds.');
+  return frame(p, y + PAD, body, 'A real Helix 7.0.0 run: a made-up username checked on 23,492 sites, 21,455 answered, 0 accounts found, 230.2 seconds.');
+}
+
+// ── fig: every answer of the real-account benchmark ──────────────────────
+// data/real-accounts.json comes from the benchmark's own results file. The same
+// position is the same site in all three grids.
+const answers = JSON.parse(fs.readFileSync(new URL('data/real-accounts.json', import.meta.url), 'utf8'));
+function fig(p) {
+  const S = 12.5, COLS = narrow ? 32 : 64, step = (W - PAD * 2) / COLS, T = 3;
+  const mark = {
+    f: (x, y) => `<circle cx="${n(x)}" cy="${n(y)}" r="3.9"/>`,
+    '.': (x, y) => `<circle cx="${n(x)}" cy="${n(y)}" r="1.3"/>`,
+    x: (x, y) => `<path d="M${n(x - 3.6)} ${n(y - 3.6)}l7.2 7.2m0 -7.2l-7.2 7.2"/>`,
+  };
+  const style = { f: `fill="${p.green}"`, '.': `fill="${p.dim}"`, x: `stroke="${p.red}" stroke-width="2.4" stroke-linecap="round"` };
+  let y = PAD + 6, body = '';
+  for (const [tool, name] of [['helix', 'Helix 7.0.0'], ['sherlock', 'Sherlock 0.16.2'], ['maigret', 'Maigret 0.6.7']]) {
+    const marks = [...answers[tool]], count = (k) => marks.filter((m) => m === k).length;
+    const right = [[`${count('f')}`, 'green', { b: 1 }], [narrow ? '/254' : ' of 254 real accounts', 'text'], [narrow ? '  ' : '    ', 'text'], [`${count('x')}`, count('x') ? 'red' : 'text', { b: 1 }], [narrow ? ' made up' : ' made-up names found', 'text']];
+    body += line(p, [[name, 'bold', { b: 1 }]], PAD, y, S).svg + line(p, right, W - PAD - textWidth(right.map((r) => r[0]).join(''), font(S)), y, S).svg;
+    y += 18;
+    for (let c = 0; c < COLS; c++) {
+      const cells = marks.map((m, i) => [m, i]).filter(([, i]) => i % COLS === c);
+      const at = (i) => [PAD + step * (c + 0.5), y + Math.floor(i / COLS) * step];
+      body += `<g>${appear(0.2 + (c / COLS) * 1.6, T)}${['f', '.', 'x'].map((k) => {
+        const own = cells.filter(([m]) => m === k);
+        return own.length ? `<g ${style[k]}>${own.map(([, i]) => mark[k](...at(i))).join('')}</g>` : '';
+      }).join('')}</g>`;
+    }
+    y += Math.ceil(marks.length / COLS) * step + 20;
+  }
+  y += 2;
+  const key = (k, words, x, row) => `<g ${style[k]}>${mark[k](x + 4, row - 4)}</g>` + line(p, [[words, 'dim']], x + 16, row, S).svg;
+  if (narrow) {
+    body += key('f', 'found the real account', PAD, y) + key('.', 'did not', PAD, y + 20) + key('x', 'said yes to a made-up name too', PAD, y + 40);
+    y += 40;
+  } else body += key('f', 'found the real account', PAD, y) + key('.', 'did not', PAD + 220, y) + key('x', 'said yes to a made-up name too', PAD + 330, y);
+  return frame(p, Math.round(y + PAD - 8), body, 'Three grids of 383 sites, one mark per site. Helix found 206 of 254 real accounts and no made-up names. Sherlock found 228 and said yes to a made-up name on 16 sites. Maigret found 217, and 1.');
 }
 
 // ── end: the footer and the pager's (END) ────────────────────────────────
 function end(p) {
   const S = 14.5, H = 96;
-  const body = spread(p, 'thalha-a9', 'November 2026', 'THALHA(1)', 38, S)
+  const body = spread(p, 'thalha-a9', 'December 2026', 'THALHA(1)', 38, S)
     + line(p, [['(END)', 'text', { inv: 1 }]], PAD, 72, 13).svg;
-  return frame(p, H, body, 'thalha-a9, November 2026, THALHA(1). END');
+  return frame(p, H, body, 'thalha-a9, December 2026, THALHA(1). END');
 }
 
 for (const [layout, L] of Object.entries(layouts)) {
@@ -238,7 +289,7 @@ for (const [layout, L] of Object.entries(layouts)) {
   narrow = layout === 'narrow';
   for (const name of ['dark', 'light']) {
     const p = palette[name], th = themes[name];
-    for (const [base, make] of [['man', man], ['run', run], ['end', end]]) {
+    for (const [base, make] of [['man', man], ['run', run], ['fig', fig], ['end', end]]) {
       glyphs = new Map();
       const svg = make(p);
       fs.writeFileSync(outPath(base + L.suffix, th), svg);

@@ -1,0 +1,11 @@
+{
+ "source": "https://github.com/thalha-a9/helix/tree/main/bench/results/2026-12-22_real_accounts",
+ "key": {
+  "f": "found",
+  ".": "not found",
+  "x": "also found a made-up name"
+ },
+ "helix": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...............................fffffffffff................fff..................................................................................................................................",
+ "sherlock": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....fffffffffffffffffffffffffffffffx..........ffffffff........xxxf.....................................................................................................................xxxxxxxxxxxx",
+ "maigret": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...............ffffffffffffffffffffffffffffffffffff..................ffffffff...x................................................................................................................................."
+}
